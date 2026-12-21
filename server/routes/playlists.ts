@@ -17,18 +17,21 @@ router.post("/encode", (req, res) => {
   const token = Buffer.from(JSON.stringify({ ids: stationIds })).toString("base64");
   res.json({
     token,
-    shareUrl: `https://tilawatly.online/playlist?t=${token}`
+    shareUrl: `https://tilawatly.online/playlist?t=${encodeURIComponent(token)}`
   });
 });
 
 router.post("/decode", async (req, res) => {
   const { token } = req.body;
-  if (!token) {
+  if (typeof token !== "string" || !token) {
     return res.status(400).json({ error: "token is required" });
   }
 
   try {
     const decoded = JSON.parse(Buffer.from(token, "base64").toString("utf-8"));
+    if (!decoded || !Array.isArray(decoded.ids)) {
+      return res.status(400).json({ error: "Invalid token" });
+    }
     const ids = decoded.ids;
 
     const dataPath = path.join(__dirname, "..", "radio_data.json");
